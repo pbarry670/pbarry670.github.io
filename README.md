@@ -52,7 +52,7 @@ Each skill can list `projects` by slug. Those become links. Leave `projects` emp
 
 ### Experience, education, about
 
-`experience`, `education`, and `about` are the timeline and the intro. The résumé page and the PDF come from `content/resume.json`, not these fields. The phone number and the street address are intentionally not in either file.
+`experience`, `education`, and `about` are the timeline and the intro. The résumé page and the PDF come from `content/resume.json`, not these fields.
 
 ### Reading tracker
 
@@ -66,10 +66,8 @@ The progress line is `read / bibliography`. The uncut Stand is its own row in th
 
 The résumé PDF served by the site is `assets/resume/Patrick_Barry_Resume.pdf`. Wording lives in `content/resume.json`. `python3 scripts/render_resume.py` reprints that file with headless Chromium. The page at `/resume/` is built from the same JSON.
 
-## What is not in the site
+## Resume contact line
 
-- Phone number.
-- Street address.
-- The original résumé PDF from Google Drive, because that file contains both.
+The résumé page and the downloadable PDF use the contact line from `content/resume.json`, including the street address and phone number.
 
 <!-- Trigger Pages deploy -->
