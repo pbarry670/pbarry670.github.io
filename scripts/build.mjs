@@ -67,7 +67,7 @@ function page({ title, description, prefix, body, mainClass = "", current = "" }
   <link rel="icon" href="${depth}favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600&family=Syne:wght@600;700&family=Tinos:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${depth}css/styles.css">
 </head>
 <body>
@@ -494,50 +494,29 @@ function resumeJobs(entries) {
 
 function resumePage() {
   const doc = resumeDoc;
-  const edu = `<p class="org">${esc(doc.education.school)}</p>
-    ${doc.education.degrees
-      .map(
-        (degree) => `<ul><li>${esc(degree.line)}</li></ul>
-        <p><strong>Relevant Coursework:</strong> ${esc(degree.coursework)}</p>`
-      )
-      .join("")}`;
+  const edu = `<p class="resume-org">${esc(doc.education.school)}</p>
+    <ul>${doc.education.degrees.map((degree) => `<li>${esc(degree)}</li>`).join("")}</ul>
+    <p><strong>Relevant Coursework:</strong> ${esc(doc.education.coursework)}</p>`;
   const skills = doc.skills
     .map((row) => `<p><strong>${esc(row.label)}:</strong> ${esc(row.text)}</p>`)
     .join("");
   const achievements = doc.achievements.map((line) => `<p>${esc(line)}</p>`).join("");
-  const pubs = doc.publications
-    .map(
-      (paper) => `<p>${esc(paper.authors)} <em>${esc(paper.title)}</em> ${esc(paper.venue)} <a href="${esc(paper.href)}">${esc(paper.href)}</a></p>`
-    )
-    .join("");
   const row = (label, inner) => `<section class="resume-row"><h2>${label}</h2><div>${inner}</div></section>`;
   const body = `<article class="wrap resume-sheet">
     <header class="resume-top">
-      <div>
-        <p class="kicker">Resume</p>
-        <h1>${esc(site.person.name)}</h1>
-        <p>${esc(doc.contact)}</p>
-        <p class="resume-links">
-          <a href="mailto:${esc(site.person.email)}">${esc(site.person.email)}</a>
-          <a href="${esc(site.person.github)}">GitHub</a>
-          <a href="${esc(site.person.linkedin)}">LinkedIn</a>
-        </p>
-      </div>
+      <p class="kicker">Resume</p>
       <a class="button primary" href="${resumePdf}">Download PDF</a>
     </header>
-    <div class="pdf-frame">
-      <iframe src="${resumePdf}" title="Patrick Barry resume PDF"></iframe>
-    </div>
-    <p class="pdf-fallback">Inline PDF viewers are unreliable on phones. <a href="${resumePdf}">Download the PDF</a>.</p>
-    <div class="resume-copy">
-      ${row("Education", edu)}
-      ${row("Skills", skills)}
-      ${row("Achievements", achievements)}
-      ${row("Publications", pubs)}
-      <h2 class="resume-banner">Experience</h2>
-      ${resumeJobs(doc.experience)}
-      <h2 class="resume-banner">Projects</h2>
-      ${resumeJobs(doc.projects)}
+    <div class="resume-paper">
+      <h1>${esc(doc.name)}</h1>
+      <p class="resume-contact">${esc(doc.contact)}</p>
+      <div class="resume-copy">
+        ${row("EDUCATION", edu)}
+        ${row("SKILLS", skills)}
+        ${row("ACHIEVEMENTS", achievements)}
+        <h2 class="resume-banner">EXPERIENCE</h2>
+        ${resumeJobs(doc.experience)}
+      </div>
     </div>
   </article>`;
   return page({
