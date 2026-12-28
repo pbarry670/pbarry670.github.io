@@ -2,7 +2,7 @@
 """Print assets/resume/Patrick_Barry_Resume.pdf from content/resume.json.
 
 Uses headless Chromium so the PDF matches the HTML layout. Contact details
-are only what is in content/resume.json: no street address and no phone number.
+come from content/resume.json, including the street address and phone number.
 """
 
 import json
@@ -124,11 +124,6 @@ html = f"""<!DOCTYPE html>
 </body>
 </html>
 """
-
-contact = resume.get("contact", "")
-for banned in ("7228", "Farr", "571-550-0190", "5715500190"):
-    if banned.lower() in contact.lower() or banned.lower() in json.dumps(resume).lower():
-        raise SystemExit(f"Resume JSON contains private contact detail: {banned}")
 
 with tempfile.TemporaryDirectory() as tmp:
     page = Path(tmp) / "resume.html"

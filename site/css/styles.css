@@ -482,7 +482,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   color: #000;
   max-width: 8.5in;
   margin: 0 auto 28px;
-  padding: 0.55in 0.62in 0.5in;
+  padding: 0.55in 0.48in 0.5in;
   font-family: "Times New Roman", Tinos, "Liberation Serif", Times, serif;
   font-size: 0.98rem;
   line-height: 1.22;
@@ -501,6 +501,8 @@ code { font-family: var(--mono); font-size: 0.9em; }
   margin: 0 0 12px;
   text-align: center;
   color: #000;
+  font-size: 0.9rem;
+  white-space: nowrap;
 }
 .top-three {
   list-style: none;
@@ -550,6 +552,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .interest.wide .shot { grid-column: auto; }
   .resume-row, .edu-card.has-photo { grid-template-columns: 1fr; }
   .resume-paper { padding: 28px 20px; }
+  .resume-contact { white-space: normal; font-size: 0.92rem; }
   .photo-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .photo-strip .shot img { height: 180px; }
   .viz canvas { height: 360px; }
