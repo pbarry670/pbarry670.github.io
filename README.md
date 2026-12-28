@@ -58,7 +58,7 @@ Each skill can list `projects` by slug. Those become links. Leave `projects` emp
 
 `reading.king.read` is the list of Stephen King books already finished. `reading.king.bibliography` is the denominator (novels and collections). To log a book, add `{ "title": "Carrie" }` to `read`. The title has to match a bibliography title or one of its `aliases`, or the build fails. Set `"favorite": true` on at most the book you want called out. `11/22/63` is the current favorite.
 
-The reading page is `/reading/`. Favorites live in `reading.favorites`. Right now those are *11/22/63*, *Ender's Game*, and *Hyperion*. *Children of the Mind* is mentioned there and is not part of the King count.
+The reading page is `/reading/`. The top three live in `reading.favorites`. Right now those are *11/22/63*, *Ender's Game*, and *Hyperion*.
 
 The progress line is `read / bibliography`. The uncut Stand is its own row in that list.
 

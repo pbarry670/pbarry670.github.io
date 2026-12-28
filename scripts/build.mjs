@@ -221,8 +221,10 @@ function home() {
           </figure>`
         : "";
       return `<article class="interest${item.video ? " wide" : ""}">
-        <h3>${esc(item.title)}</h3>
-        <p>${esc(item.body)}</p>
+        <div>
+          <h3>${esc(item.title)}</h3>
+          <p>${esc(item.body)}</p>
+        </div>
         ${video}
       </article>`;
     })
@@ -244,6 +246,7 @@ function home() {
         <p class="lede">${esc(site.person.lede)}</p>
         <ul class="chips">${chips}</ul>
         ${actions("")}
+        ${site.person.siteNote ? `<p class="site-note">${esc(site.person.siteNote)}</p>` : ""}
       </div>
       <figure class="portrait">
         <img src="${esc(site.person.photo)}" alt="${esc(site.person.photoAlt)}" width="720" height="1200">
@@ -293,16 +296,10 @@ function home() {
   <section id="beyond">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">Beyond Engineering</p>
-        <h2>Off the Problem Set</h2>
+        <h2>Outside of Work</h2>
       </div>
       <div class="interest-grid">
         ${interests}
-        <article class="interest wide">
-          <h3>Reading</h3>
-          <p>${esc(site.reading.teaser)}</p>
-          <p><a href="reading/">Reading list</a></p>
-        </article>
       </div>
       <div class="photo-strip">${photoStrip}</div>
     </div>
@@ -435,20 +432,22 @@ function readingPage() {
     .join("");
   const favs = (site.reading.favorites || [])
     .map(
-      (book) => `<article class="fav-card">
-        <p class="mark">Favorite</p>
-        <h3>${esc(book.title)}</h3>
-        <p>${esc(book.author)}</p>
-        ${book.note ? `<p>${esc(book.note)}</p>` : ""}
-      </article>`
+      (book, index) => `<li>
+        <span class="rank">${index + 1}</span>
+        <div>
+          <h3>${esc(book.title)}</h3>
+          <p>${esc(book.author)}</p>
+          ${book.note ? `<p>${esc(book.note)}</p>` : ""}
+        </div>
+      </li>`
     )
     .join("");
   const body = `<article class="wrap prose">
     <p class="kicker"><a href="../">Home</a></p>
     <h1>Reading</h1>
     <p class="lede">${esc(site.reading.intro)}</p>
-    <div class="fav-grid">${favs}</div>
-    <p>${esc(site.reading.also)}</p>
+    <h2>Top Three</h2>
+    <ol class="top-three">${favs}</ol>
     <h2>Stephen King</h2>
     <div class="tracker">
       <div>
