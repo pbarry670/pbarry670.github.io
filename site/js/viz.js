@@ -1,4 +1,5 @@
 import { planDrone } from "./sim.mjs";
+import { gfold } from "./gfold.mjs";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -787,106 +788,41 @@ function drawDrone(ctx, w, h, plan, state) {
   ctx.restore();
 }
 
-const supplyTraj = simulateSupply();
-
-function gauss(rng, mean, std) {
-  let u = 0;
-  while (u === 0) u = rng();
-  const v = rng();
-  return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(Math.PI * 2 * v);
-}
-
-function chutePath(start, wind) {
-  // chuteDynamics: heatshield off, drag on the remaining mass, crossrange from ay, az.
-  const R = 6378000;
-  const Hs = 8420;
-  const rho0 = 1.225;
-  const g0 = 9.807;
-  const m = 2530 - 500;
-  const A = Math.PI * (7.5 / 2) ** 2;
-  const CD = 0.8;
-  const dt = 0.2;
-  const rho = (alt) => rho0 ** (-alt / Hs);
-  let vx = start.V;
-  let alt = start.h;
-  let y = 0;
-  let z = 0;
-  let vy = 0;
-  let vz = 0;
-  const path = [{ down: start.down, h: alt / 1000, y: 0, z: 0, V: vx }];
-  let steps = 0;
-  while (alt >= 1000 && steps < 80000 && vx > 1) {
-    const rh = rho(alt);
-    const Fd = 0.5 * rh * vx * vx * CD * A;
-      const sample = wind();
-    const ay = sample.ay;
-    const az = sample.az;
-    vx += dt * (-Fd / m + g0);
-    if (vx < 1) vx = 1;
-    alt -= vx * dt;
-    vy += ay * dt;
-    vz += az * dt;
-    y += vy * dt;
-    z += vz * dt;
-    if (steps % 4 === 0) path.push({ down: start.down, h: alt / 1000, y: y / 1000, z: z / 1000, V: vx });
-    steps += 1;
-  }
-  path.push({ down: start.down, h: Math.max(alt, 1000) / 1000, y: y / 1000, z: z / 1000, V: vx });
-  return path;
-}
-
-function simulateSupply() {
-  // Ballistic entry from Planetary-Supply-Drop edl.cpp / main.cpp, then chuteDynamics.
-  const R = 6378000;
-  const MU = 3.986e14;
-  const Hs = 8420;
-  const rho0 = 1.225;
-  const g0 = 9.807;
-  const dt = 0.25;
-  const orb = R + 500000;
-  const beta = 2530 / (1.1 * 2.5);
-  const chuteH = 5000;
-  let V = Math.sqrt(MU / orb);
-  let gamma = (5 * Math.PI) / 180;
-  let h = 500000;
-  let down = 0;
-  const ballistic = [];
-  const rho = (alt) => rho0 ** (-alt / Hs);
-  const deriv = (Vv, g, hh) => {
-    const rh = rho(hh);
-    const grav = g0 * (R / (R + hh)) ** 2;
-    return [
-      (-rh * Vv * Vv) / (2 * beta) + grav * Math.sin(g),
-      (-(Vv * Vv) * Math.cos(g)) / (Vv * (R + hh)) + (grav * Math.cos(g)) / Vv,
-      -Vv * Math.sin(g),
-    ];
+function sampleTraj(rows, u) {
+  const n = rows.length;
+  const x = Math.max(0, Math.min(1, u)) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(x));
+  const f = x - i;
+  const a = rows[i];
+  const b = rows[i + 1];
+  const mix = (k) => a[k] + (b[k] - a[k]) * f;
+  return {
+    t: mix(0),
+    x: mix(1),
+    y: mix(2),
+    z: mix(3),
+    vx: mix(4),
+    vy: mix(5),
+    vz: mix(6),
+    m: mix(7),
+    Tx: mix(8),
+    Ty: mix(9),
+    Tz: mix(10),
   };
-  for (let n = 0; n < 20000 && h >= chuteH; n++) {
-    if (n % 8 === 0) ballistic.push({ down: down / 1000, h: h / 1000, V });
-    const k1 = deriv(V, gamma, h);
-    const k2 = deriv(V + (k1[0] * dt) / 2, gamma + (k1[1] * dt) / 2, h + (k1[2] * dt) / 2);
-    const k3 = deriv(V + (k2[0] * dt) / 2, gamma + (k2[1] * dt) / 2, h + (k2[2] * dt) / 2);
-    const k4 = deriv(V + k3[0] * dt, gamma + k3[1] * dt, h + k3[2] * dt);
-    down += V * Math.cos(gamma) * dt;
-    V += (dt * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])) / 6;
-    gamma += (dt * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])) / 6;
-    h += (dt * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])) / 6;
-  }
-  ballistic.push({ down: down / 1000, h: h / 1000, V });
-  const start = { down: down / 1000, h, V };
-  const nominal = chutePath(start, () => ({ ay: 0.04, az: -0.05 }));
-  const rng = mulberry32(4);
-  const fans = [];
-  for (let i = 0; i < 18; i++) {
-    fans.push(chutePath(start, () => ({ ay: gauss(rng, 0.04, 1), az: gauss(rng, -0.05, 1) })));
-  }
-  return { ballistic, nominal, fans };
+}
+
+function thrustMag(p) {
+  return Math.hypot(p.Tx, p.Ty, p.Tz);
+}
+
+function speedOf(p) {
+  return Math.hypot(p.vx, p.vy, p.vz);
 }
 
 function supply(el, canvas) {
   const say = readouts(el);
   const detail = el.dataset.detail === "1";
-  const clock = makeClock(detail ? 14 : 11);
+  const clock = makeClock(detail ? 16 : 12);
   return {
     on: true,
     replay() {
@@ -899,171 +835,225 @@ function supply(el, canvas) {
       const step = clock.step(dt);
       ctx.clearRect(0, 0, w, h);
       drawGrid(ctx, w, h);
-      const phase = drawSupply(ctx, w, h, step.u, supplyTraj, detail);
-      say(phase);
+      const label = drawGfold(ctx, w, h, step.u, detail);
+      say(label);
     },
   };
 }
 
-function altFrac(hKm) {
-  const knee = 12;
-  const low = 0.52;
-  if (hKm <= knee) return (hKm / knee) * low;
-  return low + ((Math.min(500, hKm) - knee) / (500 - knee)) * (1 - low);
+function drawPath(ctx, rows, X, Y, upto, color, width) {
+  const last = Math.max(0, Math.min(rows.length - 1, upto));
+  ctx.beginPath();
+  for (let i = 0; i <= last; i++) {
+    const p = rows[i];
+    if (i) ctx.lineTo(X(p[2]), Y(p[1]));
+    else ctx.moveTo(X(p[2]), Y(p[1]));
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
 }
 
-function drawSupply(ctx, w, h, u, data, detail) {
-  const { ballistic, nominal, fans } = data;
-  const ballU = Math.min(1, u / 0.48);
-  const chuteU = u < 0.48 ? 0 : (u - 0.48) / 0.52;
+function drawGfold(ctx, w, h, u, detail) {
+  const p3 = gfold.p3;
+  const p4 = gfold.p4;
   const gap = 14;
-  const top = 28;
-  const bottom = detail ? h * 0.36 : 16;
-  const leftW = (w - gap * 3) * (detail ? 0.46 : 0.56);
-  const rightX =  gap + leftW + gap;
-  const rightW = w - rightX - gap;
-  const plotH = h - top - bottom;
-  const maxDown = ballistic[ballistic.length - 1].down;
-  const Xd = (d) => gap + (d / maxDown) * leftW;
-  const Yd = (alt) => top + plotH - altFrac(alt) * plotH;
-  const ballN = Math.max(1, Math.floor(ballU * (ballistic.length - 1)));
-  ctx.beginPath();
-  for (let i = 0; i <= ballN; i++) {
-    const p = ballistic[i];
-    if (i) ctx.lineTo(Xd(p.down), Yd(p.h));
-    else ctx.moveTo(Xd(p.down), Yd(p.h));
-  }
-  ctx.strokeStyle = "#e36d4f";
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-  ctx.setLineDash([3, 5]);
-  ctx.strokeStyle = "rgba(143,208,198,0.85)";
-  ctx.beginPath();
-  ctx.moveTo(gap, Yd(5));
-  ctx.lineTo(gap + leftW, Yd(5));
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(227,164,92,0.85)";
-  ctx.beginPath();
-  ctx.moveTo(gap, Yd(1));
-  ctx.lineTo(gap + leftW, Yd(1));
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.font = "12px IBM Plex Mono, ui-monospace, monospace";
-  ctx.fillStyle = "#8fd0c6";
-  ctx.fillText("chute 5 km", gap + 4, Yd(5) - 6);
-  ctx.fillStyle = "#e3a45c";
-  ctx.fillText("1 km", gap + 4, Yd(1) - 6);
+  const top = 50;
+  const stacked = w < 620;
+  const bottom = detail ? (stacked ? h * 0.28 : h * 0.34) : 18;
+  const leftW = stacked ? w - gap * 2 : (w - gap * 3) * (detail ? 0.58 : 0.62);
+  const rightX = stacked ? gap : gap + leftW + gap;
+  const rightW = stacked ? w - gap * 2 : w - rightX - gap;
+  const plotH = stacked ? (h - top - bottom) * 0.62 : h - top - bottom;
+  const stripY = stacked ? top + plotH + 10 : top;
+  const stripH = stacked ? h - bottom - stripY : plotH;
 
-  const crossMax = 1.6;
-  const Xc = (z) => rightX + rightW * (0.5 + z / (2 * crossMax));
-  const Yc = (alt) => top + plotH - (Math.max(0, Math.min(8, alt)) / 8) * plotH;
-  ctx.strokeStyle = "rgba(143,208,198,0.35)";
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const row of p3.concat(p4)) {
+    minY = Math.min(minY, row[2]);
+    maxY = Math.max(maxY, row[2]);
+  }
+  const padY = Math.max(12, (maxY - minY) * 0.18);
+  minY -= padY;
+  maxY += padY;
+  const maxAlt = 1050;
+  const X = (y) => gap + ((y - minY) / (maxY - minY)) * leftW;
+  const Y = (alt) => top + plotH - (Math.max(0, alt) / maxAlt) * plotH;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(gap, top, leftW, plotH);
+  ctx.clip();
+
+  // Glideslope from gfoldSolver.py: altitude * cos(20°) >= crossrange.
+  // On this zoomed y-axis the cone sits well outside the divert, so the
+  // dashed lines only appear if they actually cross the plot.
+  const gs = Math.cos((20 * Math.PI) / 180);
+  ctx.strokeStyle = "rgba(143,208,198,0.28)";
   ctx.setLineDash([3, 5]);
   ctx.beginPath();
-  ctx.moveTo(rightX, Yc(5));
-  ctx.lineTo(rightX + rightW, Yc(5));
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(227,164,92,0.45)";
-  ctx.beginPath();
-  ctx.moveTo(rightX, Yc(1));
-  ctx.lineTo(rightX + rightW, Yc(1));
+  ctx.moveTo(X(0), Y(0));
+  ctx.lineTo(X(maxAlt * gs), Y(maxAlt));
+  ctx.moveTo(X(0), Y(0));
+  ctx.lineTo(X(-maxAlt * gs), Y(maxAlt));
   ctx.stroke();
   ctx.setLineDash([]);
-  const shown = chuteU <= 0 ? -1 : Math.max(0, Math.floor(chuteU * (nominal.length - 1)));
-  if (shown >= 0) for (const path of fans) {
-    ctx.beginPath();
-    for (let i = 0; i <= Math.min(shown, path.length - 1); i++) {
-      const p = path[i];
-      if (i) ctx.lineTo(Xc(p.z), Yc(p.h));
-      else ctx.moveTo(Xc(p.z), Yc(p.h));
-    }
-    ctx.strokeStyle = "rgba(143,208,198,0.35)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
+
+  ctx.strokeStyle = "rgba(232,214,176,0.18)";
   ctx.beginPath();
-  for (let i = 0; i <= shown; i++) {
-    const p = nominal[i];
-    if (i) ctx.lineTo(Xc(p.z), Yc(p.h));
-    else ctx.moveTo(Xc(p.z), Yc(p.h));
-  }
-  ctx.strokeStyle = "#9cbe7c";
-  ctx.lineWidth = 1.8;
+  ctx.moveTo(gap, Y(0));
+  ctx.lineTo(gap + leftW, Y(0));
   ctx.stroke();
 
-  let marker;
-  let label;
-  if (chuteU <= 0) {
-    marker = ballistic[ballN];
-    const dot = { x: Xd(marker.down), y: Yd(marker.h) };
+  const reveal = Math.min(1, u / 0.28);
+  const fly = u < 0.28 ? 0 : (u - 0.28) / 0.72;
+  const p3N = Math.floor(reveal * (p3.length - 1));
+  const p4N = Math.floor(reveal * (p4.length - 1));
+  drawPath(ctx, p3, X, Y, p3N, "rgba(143,208,198,0.7)", 1.4);
+  drawPath(ctx, p4, X, Y, p4N, "#9cbe7c", 2.1);
+
+  ctx.fillStyle = "#9cbe7c";
+  ctx.fillRect(X(0) - 4, Y(0) - 4, 8, 8);
+  ctx.fillStyle = "#efeae1";
+  ctx.beginPath();
+  ctx.arc(X(p4[0][2]), Y(p4[0][1]), 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const now = sampleTraj(p4, fly);
+  if (u >= 0.28) {
+    const px = X(now.y);
+    const py = Y(now.x);
     ctx.fillStyle = "#ebe6dc";
     ctx.beginPath();
-    ctx.arc(dot.x, dot.y, 4, 0, Math.PI * 2);
+    ctx.arc(px, py, 4.2, 0, Math.PI * 2);
     ctx.fill();
-    label = `ballistic   ${marker.h.toFixed(1)} km   ${marker.V.toFixed(0)} m/s`;
-  } else {
-    const p = nominal[Math.min(shown, nominal.length - 1)];
-    drawCanopy(ctx, Xc(p.z), Yc(p.h), detail ? 1.15 : 1);
-    drawCanopy(ctx, Xd(ballistic[ballistic.length - 1].down), Yd(p.h), 0.85);
-    label = `chute open   ${p.h.toFixed(1)} km   ${p.V.toFixed(0)} m/s`;
+    const tmag = thrustMag(now);
+    if (tmag > 1) {
+      const scale = 28 / 20000;
+      ctx.strokeStyle = "#e3a45c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + now.Ty * scale, py - now.Tx * scale);
+      ctx.stroke();
+    }
   }
+  ctx.restore();
+
+  ctx.font = "12px IBM Plex Mono, ui-monospace, monospace";
   ctx.fillStyle = "#d7d2c8";
-  ctx.fillText("full descent", gap, 16);
-  ctx.fillText("chute, last 8 km", rightX, 16);
+  ctx.fillText(stacked ? "y vs altitude" : "powered descent, y vs altitude", gap, 16);
+  if (!stacked) {
+    ctx.fillStyle = "#8fd0c6";
+    ctx.fillText("20° glideslope", gap + leftW - 108, 16);
+  }
+  ctx.fillStyle = "#8fd0c6";
+  ctx.fillText("min landing error", gap + 4, 34);
+  ctx.fillStyle = "#9cbe7c";
+  ctx.fillText("min fuel", stacked ? gap + 4 : gap + 150, stacked ? 48 : 34);
+
+  drawGfoldStrip(ctx, rightX, stripY, rightW, stripH, p4, fly, u >= 0.28);
 
   if (detail) {
-    const stripY = h * 0.7;
-    const stripH = h - stripY - 12;
-    drawSpeedStrip(ctx, gap, stripY, w - gap * 2, stripH, ballistic, nominal, chuteU > 0 ? shown : -1, ballN);
+    drawGroundTrack(ctx, gap, h * 0.74, w - gap * 2, h * 0.22, p3, p4, fly, u >= 0.28);
   }
-  return label;
+
+  if (u < 0.28) {
+    return `G-FOLD   min landing error, then min fuel   ${Math.round(reveal * 100)}%`;
+  }
+  return `min fuel   ${now.x.toFixed(0)} m   ${speedOf(now).toFixed(1)} m/s   ${thrustMag(now).toFixed(0)} N   ${now.m.toFixed(0)} kg`;
 }
 
-function drawCanopy(ctx, x, y, scale) {
-  const w = 20 * scale;
-  const rise = 16 * scale;
-  ctx.beginPath();
-  ctx.moveTo(x - w, y - 10 * scale);
-  ctx.quadraticCurveTo(x, y - 10 * scale - rise, x + w, y - 10 * scale);
-  ctx.quadraticCurveTo(x, y - 6 * scale, x - w, y - 10 * scale);
-  ctx.fillStyle = "rgba(143,208,198,0.55)";
-  ctx.fill();
-  ctx.strokeStyle = "#e7f6f2";
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x - w * 0.82, y - 10 * scale);
-  ctx.lineTo(x, y + 8 * scale);
-  ctx.lineTo(x + w * 0.82, y - 10 * scale);
-  ctx.stroke();
-  ctx.fillStyle = "#ebe6dc";
-  ctx.beginPath();
-  ctx.arc(x, y + 8 * scale, 3.4 * scale, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawSpeedStrip(ctx, x, y, w, h, ballistic, nominal, chuteIndex, ballIndex) {
+function drawGfoldStrip(ctx, x, y, w, h, rows, fly, flying) {
   ctx.fillStyle = "rgba(12,16,22,0.55)";
   ctx.fillRect(x, y, w, h);
-  const pts = ballistic.map((p) => p.V).concat(nominal.map((p) => p.V));
-  const maxV = Math.max(...pts);
-  const nBall = ballistic.length;
-  const X = (i) => x + (i / (pts.length - 1)) * w;
-  const Y = (v) => y + h - (v / maxV) * (h - 18) - 6;
+  ctx.strokeStyle = "rgba(232,214,176,0.2)";
+  ctx.strokeRect(x, y, w, h);
+  const mid = y + h * 0.52;
+  const topH = mid - y - 8;
+  const botY = mid + 6;
+  const botH = y + h - botY - 8;
+  const n = rows.length - 1;
+  const X = (i) => x + (i / n) * w;
+  const maxT = 20000;
+  const masses = rows.map((r) => r[7]);
+  const minM = Math.min(...masses) - 20;
+  const maxM = Math.max(...masses) + 20;
+
   ctx.beginPath();
-  pts.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
+  rows.forEach((r, i) => {
+    const yy = y + 16 + topH - (Math.hypot(r[8], r[9], r[10]) / maxT) * (topH - 8);
+    if (i) ctx.lineTo(X(i), yy);
+    else ctx.moveTo(X(i), yy);
+  });
   ctx.strokeStyle = "#e3a45c";
   ctx.lineWidth = 1.4;
   ctx.stroke();
-  const cursor = chuteIndex >= 0 ? nBall + chuteIndex : ballIndex;
-  ctx.strokeStyle = "rgba(239,234,225,0.7)";
+
   ctx.beginPath();
-  ctx.moveTo(X(cursor), y + 4);
-  ctx.lineTo(X(cursor), y + h - 4);
+  rows.forEach((r, i) => {
+    const yy = botY + botH - ((r[7] - minM) / (maxM - minM)) * (botH - 8);
+    if (i) ctx.lineTo(X(i), yy);
+    else ctx.moveTo(X(i), yy);
+  });
+  ctx.strokeStyle = "#8fd0c6";
+  ctx.lineWidth = 1.4;
   ctx.stroke();
-  ctx.fillStyle = "#e3a45c";
+
+  if (flying) {
+    const i = fly * n;
+    ctx.strokeStyle = "rgba(239,234,225,0.7)";
+    ctx.beginPath();
+    ctx.moveTo(x + (i / n) * w, y + 4);
+    ctx.lineTo(x + (i / n) * w, y + h - 4);
+    ctx.stroke();
+  }
+
   ctx.font = "12px IBM Plex Mono, ui-monospace, monospace";
-  ctx.fillText("speed, ballistic then chute", x + 6, y + 14);
+  ctx.fillStyle = "#e3a45c";
+  ctx.fillText("thrust", x + 8, y + 14);
+  ctx.fillStyle = "#8fd0c6";
+  ctx.fillText("mass", x + 8, mid + 4);
+}
+
+function drawGroundTrack(ctx, x, y, w, h, p3, p4, fly, flying) {
+  ctx.fillStyle = "rgba(12,16,22,0.55)";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "rgba(232,214,176,0.2)";
+  ctx.strokeRect(x, y, w, h);
+  let minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const row of p3.concat(p4)) {
+    minY = Math.min(minY, row[2]);
+    maxY = Math.max(maxY, row[2]);
+    minZ = Math.min(minZ, row[3]);
+    maxZ = Math.max(maxZ, row[3]);
+  }
+  const pad = 16;
+  minY -= pad; maxY += pad; minZ -= pad; maxZ += pad;
+  const X = (yy) => x + 12 + ((yy - minY) / (maxY - minY)) * (w - 24);
+  const Z = (zz) => y + h - 12 - ((zz - minZ) / (maxZ - minZ)) * (h - 28);
+  const stroke = (rows, color, width) => {
+    ctx.beginPath();
+    rows.forEach((r, i) => (i ? ctx.lineTo(X(r[2]), Z(r[3])) : ctx.moveTo(X(r[2]), Z(r[3]))));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  };
+  stroke(p3, "rgba(143,208,198,0.7)", 1.3);
+  stroke(p4, "#9cbe7c", 1.8);
+  ctx.fillStyle = "#9cbe7c";
+  ctx.fillRect(X(0) - 4, Z(0) - 4, 8, 8);
+  if (flying) {
+    const now = sampleTraj(p4, fly);
+    ctx.fillStyle = "#ebe6dc";
+    ctx.beginPath();
+    ctx.arc(X(now.y), Z(now.z), 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.font = "12px IBM Plex Mono, ui-monospace, monospace";
+  ctx.fillStyle = "#d7d2c8";
+  ctx.fillText("ground track, y vs z", x + 8, y + 16);
 }
 
 function drawSeries(ctx, x, y, w, h, hist, u, series) {

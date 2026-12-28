@@ -141,6 +141,11 @@ h1 { font-size: clamp(3.2rem, 8vw, 6.4rem); margin: 0 0 16px; }
 h2 { font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 12px; }
 h3 { font-size: 1.35rem; margin: 0 0 8px; }
 .lede { font-size: 1.25rem; color: var(--muted); max-width: 42rem; margin: 0 0 18px; }
+.site-note {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
 .chips a, .chips span, .chip {
   border: 1px solid var(--line);
@@ -219,7 +224,17 @@ section { padding: 64px 0; }
   background: #0c1016;
   display: block;
 }
-.interest.wide .shot { max-width: 760px; }
+.interest.wide {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.2fr);
+  gap: 18px 24px;
+  align-items: center;
+}
+.interest.wide .shot {
+  max-width: none;
+  margin: 0;
+}
+.interest p { margin: 0; color: var(--muted); }
 .interest.wide .shot video {
   height: auto;
   max-height: none;
@@ -229,11 +244,19 @@ section { padding: 64px 0; }
 }
 .photo-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-top: 16px;
 }
-.photo-strip .shot img { height: 220px; }
+.photo-strip .shot {
+  width: 100%;
+  margin: 0;
+}
+.photo-strip .shot img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+}
 .resume-row {
   display: grid;
   grid-template-columns: 150px 1fr;
@@ -305,6 +328,10 @@ section { padding: 64px 0; }
   font-family: var(--mono);
   font-size: 0.75rem;
 }
+.viz footer [data-readout] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .viz-controls { display: inline-flex; align-items: center; gap: 10px; }
 .viz button[data-replay] {
   font: inherit;
@@ -362,7 +389,7 @@ section { padding: 64px 0; }
 .skill small { grid-column: 1 / -1; color: var(--faint); }
 .skill a { color: var(--cyan); text-decoration: none; }
 
-.interest-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.interest-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .interest { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .interest.wide { grid-column: 1 / -1; }
 .tracker {
@@ -456,15 +483,30 @@ code { font-family: var(--mono); font-size: 0.9em; }
   background: #111;
 }
 .pdf-fallback { display: none; color: var(--muted); margin: 0 0 18px; }
-.fav-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 28px; }
-.fav-card {
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 16px;
+.top-three {
+  list-style: none;
+  margin: 8px 0 28px;
+  padding: 0;
+  display: grid;
+  gap: 0;
 }
-.fav-card .mark { color: var(--amber); font-family: var(--mono); font-size: 0.75rem; }
-.fav-card h3 { margin: 6px 0; }
+.top-three li {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.top-three li:last-child { border-bottom: 1px solid var(--line); }
+.top-three .rank {
+  font-family: var(--mono);
+  color: var(--amber);
+  font-size: 0.95rem;
+  padding-top: 4px;
+}
+.top-three h3 { margin: 0 0 4px; }
+.top-three p { margin: 0; color: var(--muted); }
 
 @media (max-width: 860px) {
   .nav-toggle { display: inline-flex; }
@@ -482,12 +524,17 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .hero-grid, .work-grid, .stage, .split, .skill-groups, .interest-grid, .timeline li, .tracker, .gallery, .video-grid, .books {
     grid-template-columns: 1fr;
   }
-  .interest.wide { grid-column: auto; }
-  .fav-grid, .resume-row, .edu-card.has-photo { grid-template-columns: 1fr; }
-  .photo-strip { grid-template-columns: 1fr 1fr; }
+  .interest.wide {
+    grid-column: auto;
+    grid-template-columns: 1fr;
+  }
+  .interest.wide .shot { grid-column: auto; }
+  .resume-row, .edu-card.has-photo { grid-template-columns: 1fr; }
+  .photo-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .photo-strip .shot img { height: 180px; }
   .pdf-frame { display: none; }
   .pdf-fallback { display: block; }
-  .viz canvas { height: 280px; }
+  .viz canvas { height: 360px; }
   .viz.detail canvas { height: 460px; }
   h1 { font-size: 3.1rem; }
 }

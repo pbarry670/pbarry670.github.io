@@ -2,7 +2,8 @@
   "person": {
     "name": "Patrick Barry",
     "shortName": "Patrick Barry",
-    "lede": "GNC Engineer at SpaceX, on Starshield. I work on beam planning and tracking algorithms.",
+    "lede": "GNC Engineer | SpaceX",
+    "siteNote": "This website is made by experimenting with Grok Bot.",
     "email": "pbarry670@gmail.com",
     "github": "https://github.com/pbarry670",
     "linkedin": "https://www.linkedin.com/in/pbarry670",
@@ -12,18 +13,18 @@
     "photo": "photo/falcon9.webp"
   },
   "about": [
-    "I finished an M.S. in aerospace engineering at Georgia Tech in May 2026, in the BS/MS honors program. The B.S. was there too, in three years, in May 2025. Both GPAs were 4.0.",
-    "Before that I interned at Johns Hopkins APL in Summer 2025, on error-state Kalman filters and robust flight control. I also did undergraduate research in the Dynamics and Control Systems Lab, and I led avionics and controls for the Ramblin' Rocket Club for two years.",
-    "I live in Los Angeles. I'm originally from Annandale, Virginia, and I went to school in Atlanta. I'm an Eagle Scout, July 2020. I play tennis, run, lift, and read."
+    "I work as a GNC Engineer at Starshield within SpaceX in Hawthorne, California. My job revolves around developing beam planning and tracking algorithms, payload modeling, simulating constellation performance, and on-orbit operations.",
+    "Before SpaceX, I graduated from the Georgia Institute of Technology with a BS in Aerospace Engineering in May 2025 and an MS in Aerospace Engineering in May 2026, both with a 4.0 GPA. My MS was focused on optimization, state estimation, and guidance/control.",
+    "During my time at Georgia Tech, I interned at the Johns Hopkins Applied Physics Laboratory, working on error-state Kalman filters and robust control techniques. I did research in the Dynamics and Control Systems Lab, developing algorithms for autonomous driving. I also led the avionics and controls subteam within Ramblin' Rocket Club for two years.",
+    "I live in Los Angeles, went to college in Atlanta, and am from the Washington, D.C. area. Please feel free to reach out!"
   ],
   "workIntro": "Flight software, state estimation, and controllers. Each card opens a longer page, and the ones with a public repo link straight to it.",
   "heroChips": [
-    "MATLAB",
+    "C++",
     "Python",
-    "C / C++",
-    "Kalman Filters",
-    "LQR",
-    "MPPI",
+    "MATLAB",
+    "State Estimation",
+    "Modeling and Simulation",
     "ROS"
   ],
   "resumeNote": "U.S. citizen. Active Top Secret clearance.",
@@ -190,18 +191,6 @@
         "poster": "video/tennis-poster.webp",
         "caption": "Tennis"
       }
-    },
-    {
-      "title": "Running",
-      "body": "I run."
-    },
-    {
-      "title": "Lifting",
-      "body": "I lift."
-    },
-    {
-      "title": "Rocketry",
-      "body": "I led avionics and controls on the Ramblin' Rocket Club for two years. The rockets were Gru, Vector, and the jet vanes vehicle."
     }
   ],
   "photos": [
@@ -237,14 +226,7 @@
     }
   ],
   "reading": {
-    "intro": "I read a lot of Stephen King. I'm working through his novels and collections. 11/22/63 is the one I like most. I also like Orson Scott Card and Dan Simmons.",
-    "card": {
-      "note": "These two are favorites. They are not part of the King count.",
-      "favorites": [
-        "Ender's Game",
-        "Children of the Mind"
-      ]
-    },
+    "intro": "I read a lot of Stephen King; I'm working through his novels and collections. I also enjoy books by Orson Scott Card and Dan Simmons.",
     "king": {
       "favorite": "11/22/63",
       "read": [
@@ -808,8 +790,7 @@
         "title": "Hyperion",
         "author": "Dan Simmons"
       }
-    ],
-    "also": "Children of the Mind is another Card book I like. It is not in the King count."
+    ]
   },
   "skills": [
     {
@@ -985,8 +966,8 @@
       "id": "supply",
       "title": "Supply Drop",
       "project": "planetary-supply-drop",
-      "canvasLabel": "Ballistic entry from orbit, then a close view of parachute deployment and crossrange.",
-      "blurb": "Same ballistic model as edl.cpp, with the numbers from main.cpp: 500 km circular orbit, 5 degree flight-path angle, chute at 5 km. Altitude below 12 km is stretched so that opening is visible. The right panel is the chute down to the 1 km handoff, with the crossrange samples from chuteDynamics. Density is rho = 1.225 to the power of minus altitude over 8420."
+      "canvasLabel": "G-FOLD powered descent from 1 km to the drop point, with the minimum-error path and the minimum-fuel path.",
+      "blurb": "Powered descent is G-FOLD, the same two convex problems as gfoldSolver.py. First it minimizes landing error, then it minimizes fuel at that error or better. The start state is the one in gFoldTest.py. Lander numbers are from main.cpp: 2000 kg after the heatshield and parachute come off, 1200 kg of fuel, 20 kN max thrust, 20 degree glideslope, 75 seconds. The step is 0.1 s, from GFOLD_DT. This canvas is that solve, not a logged C++ run."
     },
     {
       "id": "mppi",
@@ -1325,7 +1306,7 @@
       ],
       "repo": "https://github.com/pbarry670/Planetary-Supply-Drop",
       "viz": "supply",
-      "vizLabel": "Schematic of orbit, entry, parachute, and powered descent.",
+      "vizLabel": "G-FOLD powered descent from 1 km, minimum landing error then minimum fuel.",
       "sections": [
         {
           "heading": "Why I Started It",
